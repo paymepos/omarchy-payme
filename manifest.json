@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "com.paymepos.revenue",
+  "name": "PayMe",
+  "version": "0.2.0",
+  "author": "PayMe",
+  "license": "MIT",
+  "description": "Today's PayMe revenue in the bar, a flash on every new payment, and a popup with the last 7 and 30 days and the most recent payments.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "PayMe",
+    "description": "Revenue today, last 7 and 30 days, and recent payments from the PayMe API.",
+    "category": "Info",
+    "aliases": [
+      "payme",
+      "revenue",
+      "payments",
+      "sales"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "pollSeconds": 30,
+      "backgroundRefresh": true,
+      "notify": false,
+      "hideAmounts": false,
+      "storeUuid": "",
+      "brandColors": true
+    },
+    "schema": [
+      {
+        "key": "backgroundRefresh",
+        "type": "boolean",
+        "label": "Refresh in the background",
+        "description": "Ask PayMe for new payments every poll interval. Off, it only refreshes when you open the popup or middle-click the icon.",
+        "defaultValue": true
+      },
+      {
+        "key": "pollSeconds",
+        "type": "integer",
+        "label": "Poll interval (seconds)",
+        "min": 15,
+        "max": 300,
+        "step": 5,
+        "defaultValue": 30,
+        "description": "How often to check for new payments. Totals refresh every 5 minutes and right after a new payment."
+      },
+      {
+        "key": "notify",
+        "type": "boolean",
+        "label": "Notify on new payments",
+        "description": "Send a desktop notification for each new payment, besides the flash in the bar.",
+        "defaultValue": false
+      },
+      {
+        "key": "brandColors",
+        "type": "boolean",
+        "label": "PayMe colours",
+        "description": "Draw the icon in PayMe blue. Off, it takes the bar's text colour like other icons.",
+        "defaultValue": true
+      },
+      {
+        "key": "hideAmounts",
+        "type": "boolean",
+        "label": "Hide amounts",
+        "description": "Show only the icon in the bar and dots in the popup, for screen sharing.",
+        "defaultValue": false
+      },
+      {
+        "key": "storeUuid",
+        "type": "string",
+        "label": "Store UUID",
+        "description": "Optional. Show one store only. Leave empty for all stores.",
+        "defaultValue": ""
+      }
+    ]
+  }
+}

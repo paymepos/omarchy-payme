@@ -1,0 +1,26 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Manifest and catalogs are valid JSON
+        run: for f in manifest.json i18n/*.json; do node -e "JSON.parse(require('fs').readFileSync('$f', 'utf8'))"; done
+
+      - name: Versions match
+        run: test "$(node -p "require('./manifest.json').version")" = "$(node -p "require('./package.json').version")"
