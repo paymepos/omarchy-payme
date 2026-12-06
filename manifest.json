@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "com.paymepos.revenue",
   "name": "PayMe",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": "PayMe",
   "license": "MIT",
   "description": "Today's PayMe revenue in the bar, a flash on every new payment, and a popup with the last 7 and 30 days and the most recent payments.",

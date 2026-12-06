@@ -62,6 +62,68 @@ test("the key prefix picks the platform", () => {
   assert.strictEqual(Payme.dashboardUrl(KEY), "https://dashboard.paymepos.com");
 });
 
+test("curlArgs pins HTTPS, the platform origin and the size cap, and never follows redirects", () => {
+  const args = Payme.curlArgs(KEY, "/finance/v1/client/payments?limit=10");
+  assert.strictEqual(args[0], "curl");
+  assert.strictEqual(args[1], "--disable");
+  assert.ok(!args.includes("--location") && !args.includes("-L"));
+  const option = (name) => args[args.indexOf(name) + 1];
+  assert.strictEqual(option("--proto"), "=https");
+  assert.strictEqual(option("--max-redirs"), "0");
+  assert.strictEqual(option("--max-filesize"), String(Payme.MAX_INPUT));
+  assert.strictEqual(option("--config"), "-");
+  assert.strictEqual(
+    option("--url"),
+    "https://api.paymepos.com/finance/v1/client/payments?limit=10",
+  );
+  assert.strictEqual(
+    Payme.curlArgs(TEST_KEY, "//evil.example/x").at(-1),
+    "https://api.paymepos.dev/evil.example/x",
+  );
+  assert.ok(!args.join(" ").includes(KEY));
+});
+
+test("curlConfig carries the key for stdin and refuses a malformed one", () => {
+  assert.strictEqual(
+    Payme.curlConfig(KEY),
+    'header = "Authorization: Bearer ' + KEY + '"\n',
+  );
+  assert.strictEqual(Payme.curlConfig('live_aaaaaaaaaaaaaaaa"\nurl = "x'), "");
+  assert.strictEqual(Payme.curlConfig(""), "");
+});
+
+test("curlResult splits the status from the body", () => {
+  assert.deepStrictEqual(Payme.curlResult(0, '{"data":[]}\n200'), {
+    status: 200,
+    text: '{"data":[]}',
+  });
+  assert.deepStrictEqual(Payme.curlResult(0, "line\nline\n200"), {
+    status: 200,
+    text: "line\nline",
+  });
+  assert.deepStrictEqual(Payme.curlResult(0, "moved\n302"), {
+    status: 302,
+    text: "",
+  });
+  assert.deepStrictEqual(Payme.curlResult(0, "{}\n401"), {
+    status: 401,
+    text: "",
+  });
+  assert.deepStrictEqual(Payme.curlResult(63, "partial"), {
+    status: -1,
+    text: "",
+  });
+  assert.deepStrictEqual(Payme.curlResult(28, ""), { status: 0, text: "" });
+  assert.deepStrictEqual(Payme.curlResult(0, "no status"), {
+    status: -1,
+    text: "",
+  });
+  assert.deepStrictEqual(Payme.curlResult(0, "\n000"), {
+    status: -1,
+    text: "",
+  });
+});
+
 test("cleanStoreUuid accepts only a UUID", () => {
   assert.strictEqual(
     Payme.cleanStoreUuid(" " + STORE.toUpperCase() + " "),

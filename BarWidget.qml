@@ -14,7 +14,8 @@ BarWidget {
 
   property var keyLookup: ["sh", "-c", "command -v secret-tool >/dev/null 2>&1 || exit 127; exec secret-tool lookup application payme-omarchy"]
   readonly property string instanceId: Date.now() + "-" + String(Math.random()).slice(2, 10)
-  readonly property int requestTimeoutMs: 10000
+  // curl's own --max-time ends requests first; this catches a curl that never started.
+  readonly property int requestTimeoutMs: 15000
   readonly property int totalsRefreshMs: 300000
   readonly property int flashMs: 6000
 
@@ -228,39 +229,32 @@ BarWidget {
   // ------------------------------------------------------------ requests
 
   function apiGet(path, done) {
-    var xhr = new XMLHttpRequest()
-    var entry = { xhr: xhr, done: done, started: Date.now(), finished: false }
+    var proc = requestComponent.createObject(root, {
+      command: Payme.curlArgs(root.apiKey, path),
+      config: Payme.curlConfig(root.apiKey)
+    })
+    var entry = { proc: proc, done: done, started: Date.now(), finished: false }
     root.inflight = root.inflight.concat([entry])
-    xhr.onreadystatechange = function() {
-      if (entry.finished) {
-        return
-      }
-      if (xhr.readyState === XMLHttpRequest.HEADERS_RECEIVED) {
-        if (Number(xhr.getResponseHeader("Content-Length")) > Payme.MAX_INPUT) {
-          root.finishRequest(entry, -1, "", true)
-        }
-        return
-      }
-      if (xhr.readyState === XMLHttpRequest.DONE) {
-        root.finishRequest(entry, xhr.status, xhr.status === 200 ? xhr.responseText : "", false)
-      }
-    }
-    xhr.open("GET", Payme.apiBase(root.apiKey) + path)
-    xhr.setRequestHeader("Authorization", "Bearer " + root.apiKey)
-    xhr.setRequestHeader("Accept", "application/json")
-    xhr.send()
+    proc.completed.connect(function(code, output) {
+      var result = Payme.curlResult(code, output)
+      root.finishRequest(entry, result.status, result.text)
+    })
+    proc.running = true
   }
 
-  function finishRequest(entry, status, text, abort) {
+  function finishRequest(entry, status, text) {
     if (entry.finished) {
       return
     }
     entry.finished = true
     root.inflight = root.inflight.filter(function(item) { return item !== entry })
-    if (abort) {
-      entry.xhr.abort()
-    }
+    root.stopRequest(entry)
     entry.done(status, text)
+  }
+
+  function stopRequest(entry) {
+    entry.proc.running = false
+    entry.proc.destroy()
   }
 
   function expireRequests() {
@@ -268,7 +262,7 @@ BarWidget {
     var pending = root.inflight.slice()
     for (var i = 0; i < pending.length; i++) {
       if (now - pending[i].started > root.requestTimeoutMs) {
-        root.finishRequest(pending[i], 0, "", true)
+        root.finishRequest(pending[i], 0, "")
       }
     }
   }
@@ -278,7 +272,7 @@ BarWidget {
     root.inflight = []
     for (var i = 0; i < pending.length; i++) {
       pending[i].finished = true
-      pending[i].xhr.abort()
+      root.stopRequest(pending[i])
     }
     root.paymentsBusy = false
     root.totalsBusy = false
@@ -573,6 +567,46 @@ BarWidget {
       var key = code === 0 ? Payme.cleanKey(keyProc.outText) : ""
       keyProc.outText = ""
       root.applyKey(code, key)
+    }
+  }
+
+  Component {
+    id: requestComponent
+
+    Process {
+      id: request
+      property string config: ""
+      property string output: ""
+      property int exitCode: -1
+      property bool exited: false
+      property bool streamDone: false
+      signal completed(int code, string body)
+
+      function settle() {
+        if (request.exited && request.streamDone) {
+          request.completed(request.exitCode, request.output)
+        }
+      }
+
+      stdinEnabled: true
+      stdout: StdioCollector {
+        waitForEnd: true
+        onStreamFinished: {
+          request.output = text
+          request.streamDone = true
+          request.settle()
+        }
+      }
+      onStarted: {
+        request.write(request.config)
+        request.config = ""
+        request.stdinEnabled = false
+      }
+      onExited: function(code) {
+        request.exitCode = code
+        request.exited = true
+        request.settle()
+      }
     }
   }
 
