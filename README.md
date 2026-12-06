@@ -79,12 +79,14 @@ The plugin connects only to `https://api.paymepos.com` or `https://api.paymepos.
 - Every 5 minutes, and right after a new payment, it fetches the daily totals for the last 30 days (`GET /finance/v1/client/paymentAggregates/pending` and `/closed`).
 - With background refresh on, that comes to about 2 to 3 requests a minute. After a failure the plugin backs off, up to 5 minutes between tries. A rejected key stops polling until you refresh by hand.
 - With several monitors, only one bar instance talks to PayMe. The others mirror it.
-- Every request times out after 10 seconds. Responses over 512 KB are refused.
+- Requests run through `curl` over HTTPS only and never follow a redirect, so the key cannot travel to another address. `curl` gets the key on stdin, never on its command line, and ignores any `~/.curlrc`.
+- Every request times out after 10 seconds. A response is cut off and refused once it passes 512 KB, whether or not the server announces its size.
 - Text from PayMe, such as card names, is shown as plain text and never as markup.
 
 ## Requirements
 
 - Omarchy with the Quickshell bar
+- `curl` 8.4 or newer, already on Omarchy
 - `secret-tool` (package `libsecret`) and a running keyring such as `gnome-keyring`; Omarchy ships both
 - `notify-send` (package `libnotify`), only for notifications
 - `xdg-open`, already on Omarchy
