@@ -23,7 +23,7 @@ omarchy plugin enable com.paymepos.revenue --section right
 
 ## Add your API key
 
-1. In the PayMe dashboard, create an API key with the `client.api` role.
+1. In the PayMe dashboard, create an API key with the `client.api` role. The [PayMe API docs](https://www.paymepos.com/docs) explain keys, roles and endpoints.
 2. Click the PayMe icon in the bar, paste the key and press Enter.
 
 The plugin saves the key in your keyring through `secret-tool`, passing it on stdin, so it never shows up in a process list or a file. When PayMe rejects the key, the popup asks for a new one.
